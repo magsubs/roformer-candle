@@ -1,0 +1,7 @@
+/target
+*.safetensors
+*.ckpt
+*.wav
+!tests/fixtures/*.wav
+/out
+/models

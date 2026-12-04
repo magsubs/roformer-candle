@@ -1,0 +1,41 @@
+[workspace]
+members = [".", "crates/candle-roformer"]
+resolver = "2"
+
+[package]
+name = "roformer-candle"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+description = "BS-RoFormer vocal/instrumental separation in pure Rust on candle (Metal on macOS, CPU fallback)"
+repository = "https://github.com/magsubs/roformer-candle"
+readme = "README.md"
+keywords = ["audio", "vocal-separation", "roformer", "candle", "metal"]
+categories = ["multimedia::audio", "command-line-utilities"]
+publish = false
+
+[features]
+default = []
+# Apple GPU backend (macOS only). Includes the fused Metal kernels in the fork.
+metal = [
+    "candle-roformer/metal",
+    "dep:candle-core",
+    "dep:candle-nn",
+    "candle-core/metal",
+    "candle-nn/metal",
+]
+# NVIDIA GPU backend (untested by this project).
+cuda = ["candle-roformer/cuda"]
+
+[dependencies]
+anyhow = "1"
+candle-roformer = { path = "crates/candle-roformer", version = "1.0.2" }
+serde_json = "1"
+# Only needed by the Metal matmul micro-benchmark example.
+candle-core = { version = "0.11.1", optional = true }
+candle-nn = { version = "0.11.1", optional = true }
+
+[[example]]
+name = "metal_matmul_bench"
+required-features = ["metal"]

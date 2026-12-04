@@ -1,0 +1,13 @@
+/target
+
+# PDCA: durable status records and helper scripts are tracked; evidence and
+# scratch artefacts stay local.
+/.pdca/*
+!/.pdca/status/
+!/.pdca/scripts/
+!/.pdca/issue-13/
+/.pdca/issue-13/*
+!/.pdca/issue-13/rv1/
+
+__pycache__/
+*.pyc
