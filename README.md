@@ -5,15 +5,21 @@ BS-RoFormer vocal / instrumental separation in pure Rust, built on
 Metal on macOS and falls back to the CPU everywhere else. No Python and no
 ONNX runtime are needed at inference time.
 
-The repository has two parts:
+This project builds on the existing
+[`candle-roformer`](https://github.com/AlexeyShirshov/candle-roformer) crate
+by Alexey Shirshov, which already provides the Rust/candle BS-RoFormer and
+MelBand-RoFormer implementation. Our contribution is Metal performance work
+and fixes on top of it, plus a small CLI:
 
-- `roformer-candle` (root crate): a small CLI that loads a checkpoint + YAML
-  config and writes `vocals.wav` / `instrumental.wav`.
-- `crates/candle-roformer`: a modified fork of
-  [`candle-roformer`](https://github.com/AlexeyShirshov/candle-roformer) 1.0.2
-  (MIT). It adds fused Metal kernels, SDPA attention, a RoPE cache,
-  Hamming-weighted overlap-add and attenuate-only normalization. See
-  [`crates/candle-roformer/FORK.md`](crates/candle-roformer/FORK.md).
+- `crates/candle-roformer`: a fork of `candle-roformer` 1.0.2 (MIT) with fused
+  Metal kernels, candle SDPA attention (optional FP16), a RoPE cache,
+  header-only checkpoint validation, Hamming-weighted overlap-add,
+  attenuate-only normalization, and a CPU attention path that works when the
+  fused SDPA kernel is unavailable. See
+  [`crates/candle-roformer/FORK.md`](crates/candle-roformer/FORK.md) and
+  [`UPSTREAM.diff`](crates/candle-roformer/UPSTREAM.diff).
+- `roformer-candle` (root crate): a CLI that loads a checkpoint + YAML config
+  and writes `vocals.wav` / `instrumental.wav`.
 
 ## Build
 
@@ -126,7 +132,7 @@ voice, so this checks plumbing and determinism, not separation quality.
 
 ## Limitations
 
-- Only tested on macOS (Metal + CPU). CI runs on Linux CPU only.
+- Developed on macOS (Metal + CPU). CI runs on Linux (CPU) and macOS (CPU tests; Metal build and lint).
 - CPU inference is slow (minutes per minute of audio on the machine above).
 - The streaming/chunked-file path (`Separator::separate_file`) has not been
   updated to the fork's Hamming OLA and normalization, so it does not
@@ -152,17 +158,31 @@ lints at the crate level so it stays diffable against upstream
 
 ## License
 
-The root crate is licensed under either of
+This repository contains code under different terms. Read all three points.
 
-- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
-- MIT license ([LICENSE-MIT](LICENSE-MIT))
+1. **`crates/candle-roformer/` — MIT (upstream license).** This directory is a
+   fork of `candle-roformer` 1.0.2 by Alexey Shirshov and remains under its
+   original MIT license. The upstream copyright notice is retained in
+   [`crates/candle-roformer/LICENSE`](crates/candle-roformer/LICENSE) and
+   [`NOTICE`](crates/candle-roformer/NOTICE). Our modifications to that
+   directory are also offered under the MIT license, so the fork as a whole
+   stays under MIT.
+2. **magsubs' own code — `MIT OR Apache-2.0`.** The root CLI (`src/`),
+   `examples/`, `scripts/` and the CI configuration are licensed under either
+   the [Apache License, Version 2.0](LICENSE-APACHE) or the
+   [MIT license](LICENSE-MIT), at your option. Unless you explicitly state
+   otherwise, any contribution intentionally submitted for inclusion in these
+   parts, as defined in the Apache-2.0 license, shall be dual licensed as
+   above, without any additional terms or conditions.
+3. **Model weights and model configs are not covered.** No weights are
+   distributed here. `crates/candle-roformer/configs/*.yaml` are model
+   hyperparameter files taken from their respective model repositories and
+   are not licensed by this project. The BS-Roformer-Resurrection weights
+   (and their config) have **no declared license** on Hugging Face (see
+   "Model weights" above). You must obtain the rights to use any model
+   weights yourself.
 
-at your option. `crates/candle-roformer` is MIT (see its `LICENSE` and
-`NOTICE`). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
-Unless you explicitly state otherwise, any contribution intentionally
-submitted for inclusion in this work, as defined in the Apache-2.0 license,
-shall be dual licensed as above, without any additional terms or conditions.
+Third-party attributions: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## 中文说明
 
@@ -177,5 +197,8 @@ shall be dual licensed as above, without any additional terms or conditions.
   （<https://huggingface.co/pcunwa/BS-Roformer-Resurrection>），该 Hugging Face
   仓库**没有模型卡、未声明任何许可证**，使用前请自行确认授权。
   `scripts/fetch-resurrection.sh` 负责下载并转换为 safetensors。
-- `crates/candle-roformer` 是 MIT 许可的 candle-roformer 1.0.2 的修改版，
-  改动见 `FORK.md` 与 `UPSTREAM.diff`。
+- 本项目基于 Alexey Shirshov 的 `candle-roformer` crate，我们的贡献是 Metal
+  性能优化与修复以及 CLI。`crates/candle-roformer` 是 candle-roformer 1.0.2 的
+  fork，沿用原 MIT 许可（保留上游版权，我们的修改同样以 MIT 提供）；本项目自有
+  代码（CLI、scripts、examples）为 MIT OR Apache-2.0；模型权重与
+  `configs/*.yaml` 不在许可范围内，使用者需自行取得权利。
